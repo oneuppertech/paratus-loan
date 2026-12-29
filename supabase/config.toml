@@ -12,7 +12,7 @@ additional_redirect_urls = ["http://localhost:3001/reset-password"]
 enable_signup = true
 [auth.email]
 enable_signup = true
-enable_confirmations = true
+enable_confirmations = false
 [storage]
 enabled = true
 file_size_limit = "10MiB"
