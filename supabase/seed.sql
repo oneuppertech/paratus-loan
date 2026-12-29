@@ -1,0 +1,2 @@
+insert into public.products(name,description,min_amount,max_amount,min_months,max_months,rate_bps,fee) values ('Personal loan','Flexible personal finance',5000000,50000000,1,12,250,100000),('Business loan','Working capital for growing businesses',10000000,200000000,3,24,200,250000),('Salary advance','Short-term salary support',2000000,20000000,1,3,300,50000);
+insert into public.facilities(name,limit_amount) values('Development facility',1000000000);

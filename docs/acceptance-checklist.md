@@ -1,0 +1,12 @@
+# Acceptance checklist (execute against a new test project)
+- [ ] Apply all migrations on a clean DB; seed local only; inspect grant, trigger, and RLS policies.
+- [ ] Two customers: create A/B, authenticate separately, assert A cannot read B applications, documents, bank accounts, offers, loan schedules, payments or private storage. Try direct table writes to financial tables and privileged RPCs as customer/anon; expect denial.
+- [ ] Confirm elevated user metadata cannot assign own staff role; disabled staff cannot use RPCs or Edge Functions. Reviewer cannot execute transfer and finance cannot approve documents. Attempt direct change to facility used_amount (deny).
+- [ ] Upload allowed files; reject forbidden MIME/oversize; try another user's path. Add production malware scanner and file retention before launch.
+- [ ] Submit incomplete application (deny). Test approved KYC/docs and underwriting, draft edits, offer expiry, repeated acceptance, invalid amount/term.
+- [ ] Verify real KYC adapter signed callback, tampered signature, wrong reference, missing liveness, duplicate and failed session.
+- [ ] Paystack sandbox: valid charge, wrong currency/amount, unknown reference, tampered signature, duplicate webhook, simultaneous charge, partial/full repayment, last installment rounding and unallocated surplus.
+- [ ] Disbursement: no approval, self-approval, insufficient facility, simultaneous approval or execution, disabled transfers, Paystack timeout, reconciliation, failed/reversed transfer. Test manual handling after successful reversal.
+- [ ] Verify report access + Excel/PDF output, audit and customer notifications; ticket role restrictions; test application/product/agent workflows.
+- [ ] Test phone widths 320–430, tablet/desktop, camera denial, keyboard and safe area; slower networks and reduced motion.
+- [ ] Review legal/financial release gates in README. Obtain signoff from compliance, risk, finance and security.

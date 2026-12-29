@@ -1,0 +1,2 @@
+import {serve,caller,checked,settleCharge,json,HttpError} from '../_shared/core.ts'
+serve(async r=>{const {client}=await caller(r,['customer','finance','admin','super_admin']);const {reference}=await r.json();if(typeof reference!=='string')throw new HttpError(400,'Reference required');const p=checked(await client.from('payments').select('reference').eq('reference',reference).maybeSingle());if(!p)throw new HttpError(404,'Payment not found');await settleCharge(reference);return json({ok:true})})
