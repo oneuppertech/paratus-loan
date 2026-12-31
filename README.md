@@ -1,112 +1,45 @@
-# Paratus Loans
-Standalone Vue 3 / TypeScript lending application with a Supabase backend. This is a development implementation with a working synthetic mode and live integration boundaries; it is **not certified for production lending**. It does not connect to or migrate any existing Paratus database.
+# Paratus Pay / Loans v2
+Vue 3 / TypeScript + standalone Supabase project. This update extends the original Loans implementation using the supplied Paratus Pay requirements. It is development source, not production-certified. No existing hosted database was changed.
 
-## Quick start (no Supabase account needed)
-Node 20+ and npm are recommended.
-```bash
-npm ci
-cp .env.example .env
-npm run dev
+## Quick start
+Node 20+. `npm ci`, copy `.env.example` to `.env`, `npm run dev`, http://localhost:3001. Demo mode defaults on in the template; synthetic only. Customer, admin and finance checker demo accounts use localStorage. Demo OTP: 123456. No external provider calls or actual money movement. Real KYC must be completed in the Dojah hosted flow. Demo invitation simulates guarantor response.
+
+## Upgrade existing standalone project
+Back up your database, test on a clone first. If your original 0001–0003 migrations have already run, apply **0004–0010 only**, in order, after verifying schema compatibility; do not re-run old migrations on an existing database. If starting fresh, all ten migrations apply in order. 0003 fixes missing policy and audit trigger handling; if it was never applied, use the corrected 0003 first. Existing loans/accepted offers retain their original fee and repayment terms (net_disbursement nullable); new offers deduct 1% upfront, with principal + flat interest repayable. Existing customers are placed in draft compliance status; existing already-funded loans may continue repayments. Existing unapproved pipeline records must be brought through new compliance workflow before new disbursements. No blind production upgrade.
+
+Install Supabase CLI + Docker for local testing:
 ```
-On PowerShell: `Copy-Item .env.example .env`. Open http://localhost:3001.
-Demo mode is explicit in the template. Select Customer, Admin or Finance Checker at login. Demo records are synthetic and stored in this browser's localStorage. Do not enter real financial data or real identity files in demo. Reset synthetic data on the login screen to repeat the workflow.
-
-### Demo walkthrough
-1. Customer: save profile, upload synthetic identity and statement files, consent to and simulate verification, add/verify a fictional bank account.
-2. Apply for a product, save draft, submit. Sign out.
-3. Admin: approve the two documents, enter an underwriting assessment with notes, issue an offer. Optionally create and assign an agent.
-4. Customer: review terms and accept the offer. Sign out.
-5. Admin: request disbursement using a facility and verified bank. Sign out.
-6. Finance Checker: approve the request (the maker cannot approve), simulate transfer.
-7. Customer: repay, inspect schedule and payment history. Admin: export reports.
-8. Open/resolve a support ticket. All demo operations are local; no emails, provider calls or money movement.
-
-## Stack and branding
-Vue 3 TypeScript, Vite, Vuetify 3, Tailwind CSS, Element Plus, GSAP, AOS, Font Awesome i tags, Pinia, Vue Router, ApexCharts, SheetJS, pdfMake, Supabase JS. Existing Paratus asset and brand theme were copied from the supplied Paratus archive: #d90b0b, exact gradient #f01414 / #c00808 / #7a0404, Manrope, Christmas/current supplied logo. Semantic colors remain for status, chart data and action icons. Native-style mobile browser navigation and responsive forms; a web manifest is provided, not a native APK or offline service worker.
-
-## Project map
-- `src/views/Auth.vue`: sign-in, registration, password reset, demo selector.
-- `src/views/Customer.vue`: dashboard, products/calculator, draft and submission, offer acceptance, verification, upload, accounts, repayment and support.
-- `src/views/Admin.vue`: operations metrics, underwriting, documents, customers, products, loans, disbursements, payments, collection notes, funding facilities, agents, staff, export, audit, support.
-- `src/services/api.ts`: live Supabase service and isolated synthetic implementation; `stores/session.ts`: authentication/role state.
-- `supabase/migrations/`: schema, RLS/private bucket, secured workflow RPCs and audit triggers. Amounts are integer NGN kobo, rates monthly flat basis points (250 = 2.5%). Schedule remainder goes in last installment.
-- `supabase/functions/`: payment initialization, verification/webhooks, bank account resolve, transfers, KYC.
-- `tests/`: unit math and static safety-contract tests (not a replacement for integration/RLS testing).
-
-## Standalone local backend
-Install Supabase CLI and Docker separately. From this folder only:
-```bash
 supabase start
 supabase db reset
-supabase status
 ```
-Reset is destructive **only for local instance**; never run against a linked production project. Seed creates example products and funding facility. Local signup emails can be inspected in the local mail inbox shown by CLI. Set frontend env to:
-```dotenv
-VITE_DEMO_MODE=false
-VITE_SUPABASE_URL=http://127.0.0.1:54321
-VITE_SUPABASE_ANON_KEY=your_local_anon_key
-```
-Never put service role keys, Paystack secrets or provider secrets into VITE_*.
-Copy `supabase/functions.env.example` to an ignored local file (e.g. `supabase/functions.env.local`) and edit it. Serve functions:
-```bash
-supabase functions serve --env-file supabase/functions.env.local
-```
-Auth confirmation is on. Configure the correct site/redirect URLs including /reset-password in the new project's Auth settings. Use only test keys for integration testing.
-
-### First staff account
-Create and confirm an account via signup or Supabase Auth dashboard, then **only** in the new project's SQL editor, promote the intended UUID:
+For new hosted instance: `supabase login`, `supabase link --project-ref YOUR_NEW_PROJECT`, `supabase db push`. Verify ref before every command. Never reset hosted database. Configure Supabase Auth Email provider enabled, Confirm email OFF, as previously requested. The document's email OTP requirement is implemented separately through Termii inside the restricted onboarding portal, not a Supabase signup verification link. Password reset still uses Supabase Auth email and must be configured (or replaced with reviewed Termii recovery before launch).
+Set `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Keep service role and all provider secrets server-side. See `supabase/functions.env.example`.
+Staff accounts: register dedicated staff, promote a non-borrowing account by SQL only in your new project's SQL editor:
 ```sql
-update public.profiles set role='super_admin', active=true
-where id='REPLACE-WITH-NEW-STAFF-UUID' and role='customer';
+update public.profiles set role='super_admin' where id='YOUR_STAFF_UUID';
 ```
-Sign out/in. Create a second account and assign finance role from Staff. Staff assignment must never be used on an existing borrowing account. Agents are standalone operational records, not gated RPC accounts or portal users. No staff login is created for an agent. Admins may create/edit agents with normal RLS-protected CRUD.
+Reviewer role is compliance officer. Use a separate finance checker account. Staff menu at /admin/overview, compliance at /admin/kyc-compliance, wallet at /admin/wallet. Customer at /dashboard and /kyc-compliance.
 
-## New hosted Supabase deployment
-Create a **new** Supabase project (not the existing Paratus project). Verify the project ref before every command. Do not run remote reset.
-```bash
-supabase login
-supabase link --project-ref YOUR_NEW_PROJECT_REF
-supabase db push
+## Deployment
+Copy supabase/functions.env.example to supabase/functions.env.local (ignored by git). Configure provider credentials, URL, OTP secret and email worker secret. Hosted Supabase supplies its internal keys.
+```
 supabase secrets set --env-file supabase/functions.env.local
-supabase functions deploy paystack-initialize
-supabase functions deploy paystack-verify
-supabase functions deploy bank-verify
-supabase functions deploy disburse
-supabase functions deploy kyc-start
-supabase functions deploy paystack-webhook --no-verify-jwt
-supabase functions deploy kyc-webhook --no-verify-jwt
+supabase functions deploy
 ```
-Webhook JWT bypass is intentional: signatures are independently verified. Other functions check authenticated user and active role as well. Supabase supplies its URL/anon/service role secrets to hosted functions. Avoid overwriting reserved Supabase secrets. For local seed use db reset; for hosted seed run an approved product/facility insert with business-approved terms instead of the illustrative rates.
-
-Deploy frontend to a static host with history fallback to index.html; set VITE_* variables on that host and run npm ci && npm run build. `dist/` is the output. Set HTTPS, `APP_URL` and `ALLOWED_ORIGINS` (exact origins, comma-separated). Configure Auth redirect allowlist and email delivery. `vercel.json` and `public/_redirects` provide SPA fallbacks.
-
-## Paystack
-Official references: https://paystack.com/docs/payments/accept-payments/ ; https://paystack.com/docs/payments/verify-payments/ ; https://paystack.com/docs/payments/webhooks/ ; https://paystack.com/docs/transfers/
-- Test mode secret key belongs only in server secrets. No frontend secret.
-- Configure webhook endpoint `https://YOUR_NEW_PROJECT_REF.supabase.co/functions/v1/paystack-webhook`.
-- Checkout initialization reserves an owned loan payment, sends integer kobo amount and unique reference, and redirects to Paystack hosted checkout. Return query is not proof of payment. Server verifies charge with Paystack; checks reference, currency, successful status and expected amount. Webhook uses HMAC-SHA512 and verifies with Paystack independently. Settlement locks existing payment and loan and allocates oldest scheduled installment first. Duplicate delivery does not allocate twice.
-- Concurrent checkouts can result in an overpayment; compare amount vs allocated in reports. Surplus requires manual refund/reconciliation, not silently applied to another loan. No automated refund or direct debit is included.
-- Bank resolution and transfer-recipient creation run server-side; resolved name must match customer-entered name and registered full name. This is not proof of account beneficial ownership. Before real disbursement implement provider-verified name/identity binding and an exception review process.
-- Transfers disabled by default. Maker and independent checker reserve facility before execute. Processing is claimed atomically so ordinary duplicate requests do not re-send. Actual money moves only when ENABLE_TRANSFERS=true, Paystack credentials permit transfers, and account funding/approval rules are satisfied. Verify in test mode first. If API response is uncertain, reconcile using the existing reference; never invent a new reference. Transfer reversal after recorded success, rejected/failed retries and provider OTP/manual approval need a formal reconciliation process; no automatic retry or reversal of loan ledger is provided.
-- Facility used_amount represents cumulative reserved/funded principal, not a revolving credit balance that automatically restores on repayment.
-
-## Real biometric provider (adapter contract)
-The camera widget is a supporting photo capture, **not biometric liveness verification**. Demo verification simulates success only in explicit demo mode. Real deployment requires an independently hosted identity/KYC provider adapter or equivalent service implementing this contract; no specific paid vendor SDK, BVN/NIN lookup, biometric template storage or fabricated pass is bundled. Configure your chosen provider (e.g. via a server adapter that handles consent, identity documents/ID number, face match and presentation attack/liveness checks). Do not send actual ID or biometric material until your data processing agreement, retention policy and privacy/consent wording have been approved.
-
-`POST KYC_ADAPTER_URL/sessions` receives Bearer KYC_ADAPTER_KEY and JSON:
-```json
-{"session_id":"uuid","customer_id":"uuid","return_url":"https://app.example/verification","checks":["identity","liveness"]}
-```
-The adapter creates a provider-hosted verification session and returns:
-```json
-{"reference":"unique-provider-reference","url":"https://provider.example/hosted-session"}
-```
-The adapter must bind the reference to this session and authenticate the underlying provider's callbacks; do not allow the browser to determine a result. After definitive provider confirmation, send the raw JSON body below to `/functions/v1/kyc-webhook` with `x-kyc-signature` equal to lowercase hex HMAC-SHA256(raw UTF-8 body, KYC_WEBHOOK_SECRET). Use a unique secret. Send only after session-start returns. Example payload:
-```json
-{"session_id":"uuid","reference":"unique-provider-reference","status":"verified","identity_verified":true,"liveness_verified":true}
-```
-Status is verified only if both checks are true. The handler matches session and reference and updates only pending sessions. A failed session requires a new session. Production adapter must implement replay controls, expiry, verified legal name linking, signed provider verification, monitoring and consent/retention. Use HTTPS and a trusted provider allowlist.
-
-## Validation and release gates
-Run `npm test` and `npm run build`. Unit tests cover integer rounding, installment totals, invalid input; static checks verify expected security clauses exist, not actual privilege enforcement. Use `docs/acceptance-checklist.md` for database and live sandbox integration tests. Export raw money amounts are kobo. No real integrations have been exercised in this environment. Browser camera needs HTTPS or localhost and user permissions.
-Before production: execute migrations in dedicated test Supabase, test RLS isolation and cross-role escalation, review all financial controls (including maker-checker for changes to pricing/facility limits and refunds beyond the included disbursement workflow), legal agreements/consent and licensing, KYC provider and anti-fraud, secure storage retention/deletion and scan uploads, rate limiting, secrets rotation, MFA/staff onboarding, reporting access limits, reconciliation schedules, backups, monitoring, penetration tests, accessibility and mobile device testing. Manual underwriting/collection logging is included; no credit bureau automation, automated collections or late fee engine, restructures, automatic write-offs, full double-entry general ledger, or auto-generated regulatory returns. The included agreement is illustrative, not legally approved. Do not deploy as a live regulated lending platform until these gaps are closed.
+Confirm webhook functions in config have JWT verification disabled and only their own authentication/validation permits operations. Retire old KYC functions by deploying 410 replacements. Set Paystack webhook to /functions/v1/paystack-webhook. Set frontend site/redirect URLs; deploy static dist with existing Vercel SPA fallback. Build `npm run build`.
+### Termii
+See docs/email-templates/README.md, individual HTML templates and template-ids.example.json. Send OTP using Termii Email Token and SMS; secure digest, expiry, attempt/request caps live in SQL. Configure approved sender ID for Nigeria transactional SMS. Email outbox queues customer + admin/compliance status events, including signup, KYC outcomes, documents, applications, guarantor, offer, disbursement, payment, support. Worker submits via Termii Connections email API, with recipient, template ID, variables and order_id. Configure Termii connection and templates. Set up a trusted scheduled invocation every minute (e.g. Supabase Cron HTTP job with Vault-stored dispatch secret):
+POST https://YOUR_NEW_PROJECT.supabase.co/functions/v1/email-dispatch
+header x-dispatch-secret: YOUR_EMAIL_DISPATCH_SECRET
+body {}
+No browser invocation, no exposed secret. Worker retries failed requests up to five times; inspect outbox in SQL for failed/stalled jobs. Sends are queued, not guaranteed delivered. Configure delivery reporting with Termii before production; financial actions do not fail when email provider is temporarily down. Admin event templates intentionally contain no identity numbers or biometrics.
+### Dojah
+https://docs.dojah.io/api-reference/flows/easyonboard and https://dojah.io/blog/bvn-nin-verification-nigeria
+Direct server lookups check BVN/NIN against provided first/last name and DOB, and BVN phone; SMS OTP goes only to matched phone. No raw BVN/NIN in compliance table. Use live or sandbox app credentials. Hosted EasyOnboard bvn_with_selfie starts via POST /api/v1/kyc/verification/initiate; return to portal then click Check result, which fetches the reference server-side. **Set DOJAH_FACE_PASS_PATH and DOJAH_LIVENESS_PASS_PATH to the actual successful fields from your configured Dojah sandbox response; no assumed Completed-only pass.** Unknown/missing results fail closed; verify exact ID and liveness field formats for your subscription. Review Dojah identity evidence in provider dashboard; do not treat uploaded selfie as liveness. Provider data retention and legal/biometric consent must be reviewed. Admin still approves all evidence, including GPS/address, PEP, income and bank. Manual screening, bureau and adverse media checks are recorded as officer findings, not automatic report APIs.
+### Paystack
+https://paystack.com/docs/payments/dedicated-virtual-accounts/ and https://paystack.com/docs/transfers/managing-transfers/
+Admin wallet loads /balance and /balance/ledger, shows actual provider balance separately from internal facility. Fund actual Paystack balance using the approved Paystack dashboard payment instructions (no invented wallet top-up API). Record external transfer reference and independently approve internal facility funding; this record is manual reconciliation, it does not credit Paystack balance. Disbursements require compliance, guarantor, final offer, acceptance and a different checker. ENABLE_TRANSFERS=false by default; enable only after sandbox and compliance signoff. Provider balance and recipient are checked before initiating net transfer, signed webhook verifies transaction, and schedule is generated on confirmed success.
+DVA assigned using /dedicated_account/assign with customer email, verified bank account and re-entered identity; financial-services accounts require Paystack customer validation and DVA availability. Customer can refresh account from provider; webhook also handles assignment success. Charge webhook verifies reference/currency/status and matches customer_code AND receiver account number before allocating to oldest loans. Duplicate receipt unique reference and SQL transaction prevent double credit. Excess is unallocated (manual reconciliation), not silently booked. Ordinary hosted checkout still supported. DVA and transfer credentials and provider feature enablement are mandatory. No fabricated live accounts or funds. Failed assignment and transfer reversals need operator reconciliation; no automatic retries which risk duplicate transactions.
+## Features and release gates
+KYC and Compliance workspace, multi-step onboarding and loan application, dialogs for main create/edit/review actions, Vuetify selects/date picker, GPS camera evidence, guarantor email link or signed PDF, customer/admin email lifecycle, manual officer review, 1% upfront fee, wallet balance/history, maker-checker, unique DVA, repayment allocation, DPD/PAR illustrative metrics, CSV/XLSX/PDF exports. Existing agent normal CRUD retained. See docs/upgrade-acceptance.md.
+This is not a regulatory-ready banking ledger. Exceptions (write-offs, restructuring, post-success reversals, surplus refunds), configurable regulatory classification, full double-entry accounting, automated third-party bureau/screening/adverse media, formal document retention/malware scanning and detailed delivery reporting are not completed. Production requires legal and security review, data protection, staff MFA, rate limits for provider calls, device testing, migration and role tests, sandbox provider verification. The bundled loan agreement text is illustrative. Test actual provider behavior before enabling live transactions.

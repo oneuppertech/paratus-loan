@@ -20,3 +20,7 @@ file_size_limit = "10MiB"
 verify_jwt = false
 [functions.kyc-webhook]
 verify_jwt = false
+[functions.email-dispatch]
+verify_jwt = false
+[functions.guarantor-portal]
+verify_jwt = false

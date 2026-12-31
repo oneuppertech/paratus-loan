@@ -1,0 +1,3 @@
+# Termii templates
+
+Create one template per HTML file (or use lifecycle, admin_event, guarantor_invite as minimum). Use subject {{subject}}, body variables {{message}} and {{link}}; confirm syntax with your Termii template editor. Copy the dashboard IDs into TERMII_TEMPLATE_IDS as compact JSON. The separate Email Token configuration sends OTP (variable code); verification is performed by the backend. The worker uses the documented Connections email endpoint; configure your Termii connection and approved templates. A successful submission is not final delivery. No identity numbers, photographs or passwords are included in these emails.
