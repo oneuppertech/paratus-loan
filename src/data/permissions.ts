@@ -1,0 +1,133 @@
+export const permissionNames=["overview", "customers", "kyc-compliance", "applications", "guarantors", "loans", "products", "payments", "disbursements", "collections", "facilities", "wallet", "agents", "staff", "reports", "audit", "support", "settings", "cashflow", "bureau", "settings.write", "products.write", "facilities.write", "agents.write", "assignments.write", "applications.review", "compliance.review", "bureau.run", "disbursements.make", "disbursements.check", "disbursements.execute", "wallet.make", "wallet.check", "collections.write", "support.write", "users.manage"]
+export const roleDefaults={
+  "admin": [
+    "users.manage",
+    "overview",
+    "customers",
+    "kyc-compliance",
+    "applications",
+    "guarantors",
+    "loans",
+    "products",
+    "payments",
+    "disbursements",
+    "collections",
+    "facilities",
+    "wallet",
+    "agents",
+    "staff",
+    "reports",
+    "audit",
+    "support",
+    "settings",
+    "cashflow",
+    "bureau",
+    "settings.write",
+    "products.write",
+    "facilities.write",
+    "agents.write",
+    "assignments.write",
+    "applications.review",
+    "compliance.review",
+    "bureau.run",
+    "disbursements.make",
+    "disbursements.check",
+    "disbursements.execute",
+    "wallet.make",
+    "wallet.check",
+    "collections.write",
+    "support.write"
+  ],
+  "reviewer": [
+    "overview",
+    "customers",
+    "kyc-compliance",
+    "applications",
+    "guarantors",
+    "loans",
+    "bureau",
+    "compliance.review",
+    "applications.review",
+    "bureau.run"
+  ],
+  "finance": [
+    "overview",
+    "customers",
+    "loans",
+    "payments",
+    "disbursements",
+    "collections",
+    "facilities",
+    "wallet",
+    "cashflow",
+    "reports",
+    "disbursements.make",
+    "disbursements.check",
+    "disbursements.execute",
+    "wallet.make",
+    "wallet.check",
+    "collections.write"
+  ],
+  "support": [
+    "overview",
+    "customers",
+    "support",
+    "support.write"
+  ],
+  "credit_officer": [
+    "overview",
+    "customers",
+    "applications",
+    "loans",
+    "applications.review"
+  ],
+  "compliance_officer": [
+    "overview",
+    "customers",
+    "kyc-compliance",
+    "guarantors",
+    "applications",
+    "bureau",
+    "compliance.review",
+    "bureau.run"
+  ],
+  "collections_officer": [
+    "overview",
+    "customers",
+    "loans",
+    "payments",
+    "collections",
+    "collections.write"
+  ],
+  "accountant": [
+    "overview",
+    "loans",
+    "payments",
+    "disbursements",
+    "facilities",
+    "wallet",
+    "cashflow",
+    "reports"
+  ],
+  "auditor": [
+    "overview",
+    "customers",
+    "loans",
+    "payments",
+    "disbursements",
+    "wallet",
+    "cashflow",
+    "reports",
+    "audit"
+  ],
+  "operations_officer": [
+    "overview",
+    "customers",
+    "applications",
+    "loans",
+    "products",
+    "agents",
+    "assignments.write"
+  ]
+} as Record<string,string[]>
+export const staffRoles=['super_admin',...Object.keys(roleDefaults)]

@@ -49,3 +49,6 @@ See [docs/V3-UPGRADE.md](docs/V3-UPGRADE.md) for setup, migration 0011, identity
 
 ### V4 — admin-managed settings
 Apply `supabase/migrations/0012_admin_settings.sql` to a V3 database, then deploy this frontend. Go to **Admin → Settings** to enter support contacts and select required documents. No frontend environment variables or new Edge Function secrets are required. Blank channels are hidden; support tickets remain available. New KYC submissions, KYC approval, loan submission and offer decisions use the latest settings. Previously accepted/funded loans retain their existing workflows. An approved customer who lacks a newly required document must contact the compliance team to reopen their case. No relaxation of BVN/NIN, biometric, consent or bank checks is implied. See `docs/V4-UPGRADE.md`.
+
+## V5 — configurable operations, staff permissions and cash trace
+Apply migrations 0013 and 0014 in order, redeploy Edge Functions and frontend. See [docs/V5-UPGRADE.md](docs/V5-UPGRADE.md) for feature switches, protected staff permission management, profile corrections, funding allocation and historical reconciliation limits.

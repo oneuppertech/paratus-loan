@@ -10,12 +10,12 @@ export function serve(handler:(r:Request)=>Promise<Response>,webhook=false){Deno
  let res:Response;try{if(r.method!=='POST')throw new HttpError(405,'POST required'); if(!webhook&&origin&&!allowed.includes(origin))throw new HttpError(403,'Origin denied');res=await handler(r)}catch(e){console.error(e instanceof Error?e.message:'Error');res=json({error:e instanceof HttpError?e.message:'Request failed; see server logs'},e instanceof HttpError?e.status:500)}
  Object.entries(cors).forEach(([k,v])=>res.headers.set(k,v));return res
 })}
-export async function caller(r:Request,roles:string[]=['customer']){
+export async function caller(r:Request,roles:string[]=['customer'],permission?:string){
  const token=r.headers.get('authorization')||'';if(!token.startsWith('Bearer '))throw new HttpError(401,'Unauthorized')
  const client=createClient(env('SUPABASE_URL'),env('SUPABASE_ANON_KEY'),{global:{headers:{Authorization:token}},auth:{persistSession:false}})
  const {data,error}=await client.auth.getUser();if(error||!data.user)throw new HttpError(401,'Unauthorized')
  const profile=checked(await db().from('profiles').select('role,active').eq('id',data.user.id).single())
- if(!profile?.active||!roles.includes(profile.role))throw new HttpError(403,'Forbidden')
+ if(!profile?.active||(!roles.includes(profile.role)&&!permission)|| (permission&&!(profile.role==='customer'&&roles.includes('customer'))&&!checked(await client.rpc('has_permission',{p_permission:permission}))))throw new HttpError(403,'Forbidden')
  return {client,user:data.user,profile}
 }
 export async function paystack(path:string,body?:unknown){const res=await fetch('https://api.paystack.co'+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+env('PAYSTACK_SECRET_KEY'),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const v=await res.json();if(!res.ok||!v.status)throw new Error('Paystack request failed: '+(v.message||res.status));return v.data}

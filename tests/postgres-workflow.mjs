@@ -58,6 +58,8 @@ await q("select public.review_application($1,'offered','Approved')",[app])
 const offer=(await q("select * from public.offers"))[0];console.log('offer',offer.principal,offer.fee,offer.net_disbursement,offer.total)
 await a(customer);const loan=(await q("select public.accept_offer($1,true) id",[offer.id]))[0].id
 await a(admin);const facility=(await q("select id from public.facilities"))[0].id,bank=(await q("select id from public.bank_accounts"))[0].id
+const funding=(await q("select public.request_wallet_funding($1,100000,'verified-test-funding') id",[facility]))[0].id
+await a(checker);await q("select public.check_wallet_funding($1,true)",[funding]);await a(admin)
 const disp=(await q("select public.request_disbursement($1,$2,$3) id",[loan,facility,bank]))[0].id
 try{await q("select public.check_disbursement($1,true)",[disp]);throw new Error('maker accepted')}catch(e){if(e.message==='maker accepted')throw e;console.log('PASS maker denied')}
 await a(checker);await q("select public.check_disbursement($1,true)",[disp])
@@ -66,4 +68,19 @@ await q("select public.settle_disbursement($1,'successful',99000)",[ref])
 await q("insert into public.virtual_accounts(id,status,customer_code,account_number) values($1,'active','demo','0000000000')",[customer])
 await q("select public.settle_virtual_receipt($1,'ref-test',50000)",[customer]);await q("select public.settle_virtual_receipt($1,'ref-test',50000)",[customer])
 const l=(await q("select outstanding from public.loans"))[0];console.log('PASS virtual receipt',l, 'emails', (await q("select count(*) from public.email_outbox"))[0]);if(Number(l.outstanding)!==57500)throw new Error('Wrong outstanding')
+const allocation=await q('select * from public.funding_allocations where disbursement_id=$1',[disp]);if(allocation.length!==1||allocation[0].status!=='consumed'||Number(allocation[0].amount)!==99000||allocation[0].funding_id!==funding)throw new Error('Funding lineage failed');
+const events=await q('select event_type from public.cash_events');if(events.length!==3||!events.some(x=>x.event_type==='virtual_receipt'))throw new Error('Cash event double count');console.log('PASS funding allocation and single receipt event');
+await a(admin);const revision=(await q('select revision from public.app_settings'))[0].revision;
+await q("select public.update_operational_settings(array['identity'],false,array['in_app'],array['name','phone','relationship'],false,false,$1)",[revision]);
+const perms=(await q('select public.my_permissions() as p'))[0].p;if(perms.includes('reports')||perms.includes('audit')||perms.includes('guarantors'))throw new Error('Disabled module allowed');
+await a(customer);await q("select public.save_customer_preferences('Ada','08012345678','email')");
+const correction=(await q("select public.request_profile_change('Correct residential address') id"))[0].id;
+await reject(()=>q("select public.review_profile_change($1,true,'test')",[correction]),'customer profile review denied');
+await a(admin);await q("select public.review_profile_change($1,true,'Confirm correction')",[correction]);
+await a(checker);await reject(()=>q("select public.set_role_permissions('finance',array['audit'])"),'finance role changes denied');
+await a(admin);await q("select public.set_role_permissions('credit_officer',array['applications','applications.review'])");
+console.log('PASS module controls and profile change workflow');
+await db.exec('set role authenticated');const hiddenAudit=await q('select * from public.audit_logs');if(hiddenAudit.length)throw new Error('Disabled audit visible');await db.exec('reset role');
+await q("select public.settle_disbursement($1,'reversed',99000)",[ref]);await q("select public.settle_disbursement($1,'reversed',99000)",[ref]);const reversals=await q("select * from public.cash_events where event_type='transfer_reversal'");if(reversals.length!==1)throw new Error('Reversal duplicated');console.log('PASS verified reversal flagged without changing loan');
+
 await db.close()

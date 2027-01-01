@@ -14,3 +14,8 @@
 - TypeScript/Vite production build succeeded; vendor bundle warning remains.
 - All 12 migrations and the extended PGlite workflow test passed. Tests covered customer/finance denied settings changes, stale revision and invalid document rejection, new requirements blocking KYC submission, approval, application and offer, and successfully proceeding after a document is unchecked.
 - Mobile dialog CSS was revised and type-checked. Browser automation could not launch because the local Chromium executable was missing; actual mobile visual rendering was not verified. Live Supabase and payment providers were not tested.
+
+# V5 validation
+- TypeScript and Vite production build passed; large vendor chunk warning persists.
+- PGlite workflow: migrations 0001–0014, KYC/document gates, identity uniqueness, consent, loan/offer/guarantor flow, maker-checker approval, funding lot allocation, virtual receipt deduplication, transfer reversal record, feature switches, disabled audit RLS query, profile correction and restricted settings/role changes tested.
+- 14 automated Node tests passed. Browser/mobile visuals not verified; local chromium executable unavailable. Live Supabase, Deno Edge Functions, staff invitation/recovery delivery, Dojah, Termii and Paystack not executed. No production deploy or live financial operations.
